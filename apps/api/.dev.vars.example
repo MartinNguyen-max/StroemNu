@@ -7,3 +7,7 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 # Valgfrit: adressesøgning via Dataforsyningen
 DATAFORSYNINGEN_TOKEN=
+
+# Lokale værdier, der overskriver vars i wrangler.jsonc (som er sat til produktion):
+APP_ORIGIN=http://localhost:5173
+RP_ID=localhost

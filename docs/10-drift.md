@@ -41,6 +41,16 @@ Passkeys virker på `localhost` uden HTTPS. Brug `http://localhost:5173` (ikke 1
 
 GitHub Actions (`.github/workflows/ci.yml`) kører lint, typecheck, enhedstests og build ved hvert push.
 
+## Produktion
+
+- Adresse: https://stroemnu.martintn09.workers.dev
+- D1-database: `stroemnu` (region WEUR), id i `apps/api/wrangler.jsonc`
+- Deployet første gang 4. december 2026.
+
+`vars` i `wrangler.jsonc` er sat til produktion. Lokalt overskrives `APP_ORIGIN`, `RP_ID` og `VAPID_PUBLIC_KEY` af `apps/api/.dev.vars`.
+
+Nye versioner: `npm run deploy` (bygger appen og deployer Workeren). Ændringer i databasen: ny fil i `apps/api/migrations/` + `npm run db:migrate:remote --workspace @stroemnu/api`.
+
 ## Deploy til Cloudflare (første gang)
 
 Alt kan køre på Cloudflares gratis plan.

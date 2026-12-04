@@ -15,8 +15,7 @@
     {
       "binding": "DB",
       "database_name": "stroemnu",
-      // Erstat med id fra `npx wrangler d1 create stroemnu` før første deploy.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "60cf8e98-04ab-4c0c-b0db-2aadc70ead9b",
       "migrations_dir": "migrations"
     }
   ],
@@ -26,10 +25,10 @@
   },
   "observability": { "enabled": true },
   "vars": {
-    "APP_ORIGIN": "http://localhost:5173",
-    "RP_ID": "localhost",
+    "APP_ORIGIN": "https://stroemnu.martintn09.workers.dev",
+    "RP_ID": "stroemnu.martintn09.workers.dev",
     "RP_NAME": "StrømNu",
-    "VAPID_PUBLIC_KEY": "",
+    "VAPID_PUBLIC_KEY": "BJQub1M9PX-jW_3VwHzuqwmu3arxNLftynz8KeOp09ZIlF71FRvDnMiNVc5XlwpfcWrvVskbxobiaoF1HPT5vD8",
     "GOOGLE_CLIENT_ID": ""
   }
   // Hemmeligheder (sæt med `npx wrangler secret put <NAVN>` eller i .dev.vars lokalt):
