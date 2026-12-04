@@ -1,0 +1,45 @@
+{
+  "name": "stroemnu",
+  "private": true,
+  "description": "StrømNu – gratis og reklamefri app til danske elpriser",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev:api & npm run dev:web",
+    "dev:api": "npm run dev --workspace @stroemnu/api",
+    "dev:web": "npm run dev --workspace @stroemnu/web",
+    "build": "npm run build --workspace @stroemnu/web",
+    "deploy": "npm run build && npm run deploy --workspace @stroemnu/api",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "validate:prices": "tsx scripts/validate-prices.ts",
+    "test:e2e": "playwright test",
+    "icons": "node apps/web/scripts/generate-icons.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.65.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "latest",
+    "globals": "latest",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261201.1": true
+  }
+}

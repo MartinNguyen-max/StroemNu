@@ -1,0 +1,37 @@
+{
+  // Cloudflare Worker: serverer appen (statiske filer), API'et og datajobbene.
+  // Se docs/04-arkitektur.md og docs/10-drift.md.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "stroemnu",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "stroemnu",
+      // Erstat med id fra `npx wrangler d1 create stroemnu` før første deploy.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    // Hvert minut: send påmindelser. Hvert kvarter: hent spotpriser. Kl. 03:30 UTC: hent tariffer.
+    "crons": ["* * * * *", "*/15 * * * *", "30 3 * * *"]
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_ORIGIN": "http://localhost:5173",
+    "RP_ID": "localhost",
+    "RP_NAME": "StrømNu",
+    "VAPID_PUBLIC_KEY": "",
+    "GOOGLE_CLIENT_ID": ""
+  }
+  // Hemmeligheder (sæt med `npx wrangler secret put <NAVN>` eller i .dev.vars lokalt):
+  // VAPID_PRIVATE_KEY, GOOGLE_CLIENT_SECRET, DATAFORSYNINGEN_TOKEN (valgfri), STROMLIGNING_API_KEY (valgfri)
+}
