@@ -1,0 +1,9 @@
+# Kopiér til .dev.vars (som ikke committes) og udfyld.
+# Generér VAPID-nøgler med: npm run vapid --workspace @stroemnu/api
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+# Valgfrit: Google-login (se docs/10-drift.md)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# Valgfrit: adressesøgning via Dataforsyningen
+DATAFORSYNINGEN_TOKEN=
