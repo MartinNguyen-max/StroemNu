@@ -6,7 +6,7 @@ Appen er live på https://stroemnu.martintn09.workers.dev (Cloudflare). Hvad der
 
 ## Nu – i denne rækkefølge
 
-1. **Mere feedback fra brugeren.** 5. dec. er første runde lavet: ny graf (vandrette søjler med timetal og pris, kvarterer ved tryk – [0011](beslutninger/0011-graf-som-vandrette-soejler.md)), sammenligning med samme time de sidste dage, "Tilbage til i dag", "Billigste time" og listen under grafen fjernet, e-mail-login ([0012](beslutninger/0012-login-med-email.md)). Brugeren har sagt, at der er mere – spørg hvad næste skridt er. Design: [12 – Design](12-design.md).
+1. **Mere feedback fra brugeren.** 5. dec. er første runde lavet: timetal og pris på alle søjler i grafen, kvarterer ved tryk ([0011](beslutninger/0011-graf-med-tal-og-kvarterer.md); brugeren vil beholde den lodrette søjlegraf), sammenligning med samme time de sidste dage, "Tilbage til i dag", "Billigste time" og listen under grafen fjernet, e-mail-login ([0012](beslutninger/0012-login-med-email.md)). Brugeren har sagt, at der er mere – spørg hvad næste skridt er. Design: [12 – Design](12-design.md).
 2. **Tjek appen online.**
    - Kommer priserne ind automatisk? (`/api/status` → `pricesUntil`)
    - Opret konto med passkey på telefonen.

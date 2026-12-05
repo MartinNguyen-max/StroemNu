@@ -12,5 +12,5 @@
 | [0008](0008-hvad-kraever-login.md) | Hvad kræver login |
 | [0009](0009-postnummer-frem-for-adresse.md) | Postnummer som standard, adresse valgfrit |
 | [0010](0010-dokumentation.md) | Dokumentation på dansk i `docs/` |
-| [0011](0011-graf-som-vandrette-soejler.md) | Grafen som vandrette søjler; kvarterer ved tryk |
+| [0011](0011-graf-med-tal-og-kvarterer.md) | Søjlegraf med timetal og pris; kvarterer ved tryk |
 | [0012](0012-login-med-email.md) | Login med e-mail og adgangskode |

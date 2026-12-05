@@ -40,7 +40,7 @@ export function PricesPage() {
 }
 
 function Prices({ defaultPeriod }: { defaultPeriod: ComparePeriod }) {
-  const { location, settings } = useSettings();
+  const { location } = useSettings();
   const { points, loading, error, missingGridTariff } = usePrices(location);
   const now = useNow(30_000);
   const today = dkDateKey(now);
@@ -173,19 +173,10 @@ function Prices({ defaultPeriod }: { defaultPeriod: ComparePeriod }) {
           </p>
         )}
 
-        {dayHours.length === 0 ? (
+        {dayHours.length === 0 && (
           <p className="notice small">Vi har ingen priser for denne dag.</p>
-        ) : (
-          <p className="small muted">Kr. pr. kWh. Tryk på en time for at se kvartererne.</p>
         )}
-        <PriceChart
-          key={day}
-          hours={dayHours}
-          quarters={dayQuarters}
-          now={now}
-          showBreakdown={settings.showBreakdown}
-          hidePast={settings.hidePastHours && day === today}
-        />
+        <PriceChart key={day} hours={dayHours} quarters={dayQuarters} now={now} />
       </section>
 
       <footer className="footer stack">

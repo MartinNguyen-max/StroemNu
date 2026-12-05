@@ -29,8 +29,8 @@ Tema følger enheden; indloggede kan vælge lyst eller mørkt.
 ## Principper
 
 - Én kolonne, venstrestillet, maks. 34 rem bred – appen bruges mest på telefonen.
-- Grafen er vandrette søjler: én række pr. time med timetal og pris ([0011](beslutninger/0011-graf-som-vandrette-soejler.md)). Rækken er en knap, der folder kvartererne ud. Søjlerne starter ved 0 kr.
-- Den aktuelle time og det aktuelle kvarter markeres med en signalgul streg i venstre side.
+- Grafen er lodrette søjler med timetal under og pris over hver søjle ([0011](beslutninger/0011-graf-med-tal-og-kvarterer.md)). Søjlerne er knapper; tryk åbner timen til fire kvarter-søjler på en tonet baggrund. Søjlerne starter ved 0 kr.
+- "Nu" markeres med en signalgul lodret linje. En tekstlig opsummering gør grafen tilgængelig for skærmlæsere.
 - Timer der er gået, nedtones.
 - Ingen animationer ud over skift på kontakter; `prefers-reduced-motion` respekteres.
 - Synligt fokus på alle kontroller. Tilgængelighed: Lighthouse 100.

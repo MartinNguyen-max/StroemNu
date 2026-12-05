@@ -22,7 +22,19 @@ export function levelFromPercentile(percentile: number): PriceLevel {
   return 'normal';
 }
 
-/** Sammenligner en pris med en række historiske priser (fx de sidste 7 eller 30 dage). */
+/** Over/under gennemsnittet med mindst så mange procent, før prisen kaldes dyr/billig. */
+export const LEVEL_DIFF_PERCENT = 10;
+
+export function levelFromDiff(diffPercent: number): PriceLevel {
+  if (diffPercent <= -LEVEL_DIFF_PERCENT) return 'cheap';
+  if (diffPercent >= LEVEL_DIFF_PERCENT) return 'expensive';
+  return 'normal';
+}
+
+/**
+ * Sammenligner en pris med en række historiske priser (fx samme time de sidste 7 eller 30 dage).
+ * Niveauet følger forskellen fra gennemsnittet, så "Dyr" aldrig står ved en pris under gennemsnittet.
+ */
 export function compareToHistory(current: number, history: readonly number[]): Comparison | null {
   if (history.length === 0) return null;
   let sum = 0;
@@ -37,14 +49,15 @@ export function compareToHistory(current: number, history: readonly number[]): C
   }
   const average = sum / history.length;
   const percentile = lower / history.length;
+  const diffPercent = average === 0 ? 0 : ((current - average) / Math.abs(average)) * 100;
   return {
     current,
     average,
     min,
     max,
     percentile,
-    diffPercent: average === 0 ? 0 : ((current - average) / Math.abs(average)) * 100,
-    level: levelFromPercentile(percentile),
+    diffPercent,
+    level: levelFromDiff(diffPercent),
   };
 }
 

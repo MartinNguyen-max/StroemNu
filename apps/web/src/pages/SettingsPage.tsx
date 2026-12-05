@@ -372,22 +372,6 @@ function DisplaySection() {
           onChange={(v) => set({ theme: v })}
         />
       </Setting>
-      <Setting label="Vis hvad prisen består af" disabled={!canSave}>
-        <Switch
-          disabled={!canSave}
-          checked={settings.showBreakdown}
-          label="Vis hvad prisen består af"
-          onChange={(v) => set({ showBreakdown: v })}
-        />
-      </Setting>
-      <Setting label="Skjul timer der er gået" disabled={!canSave}>
-        <Switch
-          disabled={!canSave}
-          checked={settings.hidePastHours}
-          label="Skjul timer der er gået"
-          onChange={(v) => set({ hidePastHours: v })}
-        />
-      </Setting>
       <Setting label="Standard for påmindelser" disabled={!canSave}>
         <select
           className="input"
@@ -451,29 +435,5 @@ function Segmented<T extends string | number>({
         </button>
       ))}
     </div>
-  );
-}
-
-function Switch({
-  checked,
-  onChange,
-  disabled,
-  label,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  disabled: boolean;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      className="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-    />
   );
 }

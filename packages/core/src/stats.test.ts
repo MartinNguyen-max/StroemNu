@@ -17,6 +17,17 @@ describe('sammenligning med historik', () => {
     expect(compareToHistory(10, [1, 2, 3])?.level).toBe('expensive');
   });
 
+  it('kalder aldrig en pris under gennemsnittet dyr', () => {
+    // 4 af 7 dage var billigere, men én dyr dag trækker gennemsnittet op.
+    const c = compareToHistory(3.7, [3, 3.1, 3.2, 3.3, 3.9, 4, 8]);
+    expect(c!.diffPercent).toBeLessThan(0);
+    expect(c!.level).not.toBe('expensive');
+  });
+
+  it('kalder en pris tæt på gennemsnittet normal', () => {
+    expect(compareToHistory(3.1, [3, 3])?.level).toBe('normal');
+  });
+
   it('returnerer null uden historik', () => {
     expect(compareToHistory(1, [])).toBeNull();
   });

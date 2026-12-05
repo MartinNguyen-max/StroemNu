@@ -19,9 +19,11 @@ test('ny bruger vælger postnummer og ser prisen lige nu', async ({ page }) => {
   await page.getByRole('radio').first().click();
   await expect(page.locator('.now-price')).toContainText('kr./kWh');
   await expect(page.getByRole('heading', { name: 'I dag' })).toBeVisible();
-  await expect(page.locator('.hourbar')).toHaveCount(24);
-  await page.locator('.hourbar-row').nth(12).click();
-  await expect(page.locator('.quarterbar').first()).toContainText('12:00');
+  await expect(page.locator('.chart .bar')).toHaveCount(24);
+  await expect(page.locator('.chart .bar').nth(12)).toContainText('12');
+  await page.locator('.chart .bar').nth(12).click();
+  await expect(page.locator('.chart .bar.quarter')).toHaveCount(4);
+  await expect(page.locator('.chart .bar.quarter').nth(1)).toContainText('12:15');
 });
 
 test('påmindelser og indstillinger er låst uden login', async ({ page }) => {
