@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run db:migrate:remote*)",
+      "Bash(npm run deploy*)",
+      "Bash(git push origin main*)",
+      "PowerShell(npm run db:migrate:remote*)",
+      "PowerShell(npm run deploy*)",
+      "PowerShell(git push origin main*)"
+    ]
+  }
+}
