@@ -4,7 +4,9 @@ import {
   computePrices,
   dkDateKey,
   dkDayRange,
+  type PriceInput,
   type PricePoint,
+  type SpotPoint,
   type TariffRow,
   type UserLocation,
 } from '@stroemnu/core';
@@ -15,6 +17,10 @@ export const HISTORY_DAYS = 31;
 
 interface PricesState {
   points: PricePoint[];
+  /** Rå spotpriser (kr./kWh ekskl. moms) – bruges til prognosen. */
+  spot: SpotPoint[];
+  /** Tariffer – bruges til at beregne totalpris for prognosen. */
+  tariffs: PriceInput | null;
   loading: boolean;
   error: string | null;
   /** Netselskabets tariffer mangler (prisen er uden nettarif). */
@@ -38,6 +44,8 @@ interface TariffsResponse {
 export function usePrices(location: UserLocation | null): PricesState {
   const [state, setState] = useState<PricesState>({
     points: [],
+    spot: [],
+    tariffs: null,
     loading: true,
     error: null,
     missingGridTariff: false,
@@ -58,13 +66,13 @@ export function usePrices(location: UserLocation | null): PricesState {
           `/tariffs${location.gridCompanyId ? `?company=${encodeURIComponent(location.gridCompanyId)}` : ''}`,
         ),
       ]);
-      const points = computePrices(
-        spot.points.map(([t, price]) => ({ t, price })),
-        tariffs,
-      );
+      const spotPoints = spot.points.map(([t, price]) => ({ t, price }));
+      const points = computePrices(spotPoints, tariffs);
       if (!cancelled) {
         setState({
           points,
+          spot: spotPoints,
+          tariffs,
           loading: false,
           error: null,
           missingGridTariff: tariffs.gridRows.length === 0,

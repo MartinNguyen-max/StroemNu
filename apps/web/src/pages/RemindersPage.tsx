@@ -61,12 +61,20 @@ export function RemindersPage() {
     <>
       <section className="section">
         <h1 style={{ fontSize: 'var(--step-2)' }}>Påmindelser</h1>
-        <p className="muted">
-          Fortæl hvad du vil køre og hvor længe. Vi foreslår de billigste tidspunkter og giver
-          besked, når det er tid.
-        </p>
-        {!user && <Locked>Log ind for at oprette påmindelser og få notifikationer.</Locked>}
-        {user && !location && (
+        <ol className="steps">
+          <li>Vælg hvad der skal køre, og hvor længe det tager.</li>
+          <li>
+            Vi viser de billigste starttidspunkter ud fra dine priser – eller venter på morgendagens
+            priser og vælger selv det billigste.
+          </li>
+          <li>Du får en notifikation på telefonen, når det er tid til at tænde.</li>
+        </ol>
+        {!user && (
+          <p className="notice small">
+            Prøv det herunder. For at gemme en påmindelse og få besked skal du logge ind.
+          </p>
+        )}
+        {!location && (
           <p className="notice">
             Vælg først dit postnummer på <Link to="/">forsiden</Link>, så vi kender dine priser.
           </p>
@@ -74,16 +82,19 @@ export function RemindersPage() {
       </section>
 
       {user && (
+        <section className="section">
+          <PushToggle />
+        </section>
+      )}
+      {location && (
+        <section className="section" aria-labelledby="ny">
+          <h2 id="ny">Ny påmindelse</h2>
+          <ReminderForm onCreated={load} canSave={Boolean(user)} />
+        </section>
+      )}
+
+      {user && (
         <>
-          <section className="section">
-            <PushToggle />
-          </section>
-          {location && (
-            <section className="section" aria-labelledby="ny">
-              <h2 id="ny">Ny påmindelse</h2>
-              <ReminderForm onCreated={load} />
-            </section>
-          )}
           <section className="section" aria-labelledby="mine">
             <h2 id="mine">Dine påmindelser</h2>
             {reminders.length === 0 ? (
@@ -132,7 +143,7 @@ function describe(r: Reminder): string {
 
 type Choice = { mode: 'fixed'; startAt: number } | { mode: 'auto' } | null;
 
-function ReminderForm({ onCreated }: { onCreated: () => void }) {
+function ReminderForm({ onCreated, canSave }: { onCreated: () => void; canSave: boolean }) {
   const { location, settings } = useSettings();
   const { points } = usePrices(location);
   const now = useNow();
@@ -188,7 +199,7 @@ function ReminderForm({ onCreated }: { onCreated: () => void }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!location || !choice || !title.trim()) return;
+    if (!canSave || !location || !choice || !title.trim()) return;
     setBusy(true);
     setStatus(null);
     try {
@@ -378,12 +389,16 @@ function ReminderForm({ onCreated }: { onCreated: () => void }) {
         </select>
       </div>
 
-      <div className="row">
-        <button className="btn btn-primary" disabled={busy || !choice || !title.trim()}>
-          Gem påmindelse
-        </button>
-        {status && <p role="status">{status}</p>}
-      </div>
+      {canSave ? (
+        <div className="row">
+          <button className="btn btn-primary" disabled={busy || !choice || !title.trim()}>
+            Gem påmindelse
+          </button>
+          {status && <p role="status">{status}</p>}
+        </div>
+      ) : (
+        <Locked>Log ind for at gemme påmindelsen og få besked, når det er tid.</Locked>
+      )}
     </form>
   );
 }

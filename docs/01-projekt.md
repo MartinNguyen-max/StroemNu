@@ -19,10 +19,11 @@ Appen er gratis, uden reklamer og uden abonnement. Den er et hobby- og porteføl
 | Vælg postnummer → netselskab findes automatisk (gemmes på enheden) | Nej |
 | Totalpris i dag og i morgen inkl. nettarif, Energinets tariffer, elafgift og moms | Nej |
 | Søjlegraf med timetal og pris; tryk på en time for kvarterpriserne | Nej |
+| "Vis de næste 7 dage": rigtige priser eller tydeligt markeret prognose | Nej |
 | "Er det billigt nu?" – sammenlignet med samme time de sidste 7 eller 30 dage | Nej |
 | Historik: bladr tilbage op til 30 dage | Nej |
-| Gemte personlige indstillinger (sammenligning, tema, påmindelser) | **Ja** (lås vises) |
-| Påmindelser med push-notifikation | **Ja** (lås vises) |
+| Gemte personlige indstillinger (sammenligning, tema, påmindelser) – kan prøves uden login | **Ja** for at gemme |
+| Påmindelser med push-notifikation – kan ses og prøves uden login | **Ja** for at gemme |
 | Placering følger med til andre enheder | **Ja** |
 | Installérbar PWA, virker offline med seneste data | Nej |
 

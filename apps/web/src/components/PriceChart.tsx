@@ -14,6 +14,8 @@ interface Props {
   /** Døgnets kvarterpriser. */
   quarters: PricePoint[];
   now: number;
+  /** Vis som prognose (stribede søjler, ingen kvarterer). */
+  forecast?: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  * Tryk på en time, så åbner søjlen sig og viser timens fire kvarterpriser.
  * "Nu" markeres med en gul linje.
  */
-export function PriceChart({ hours, quarters, now }: Props) {
+export function PriceChart({ hours, quarters, now, forecast = false }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   const hourLevels = useMemo(() => levelsWithin(hours.map((p) => p.total)), [hours]);
   const quarterLevels = useMemo(
@@ -62,12 +64,14 @@ export function PriceChart({ hours, quarters, now }: Props) {
             <strong>{formatKr(openHour.total)} kr./kWh</strong> i gennemsnit. Tryk igen for at
             lukke.
           </>
+        ) : forecast ? (
+          'Prognose i kr. pr. kWh.'
         ) : (
           'Kr. pr. kWh. Tryk på en søjle for at se kvartererne.'
         )}
       </p>
       <div
-        className={`chart${openHour ? ' has-open' : ''}`}
+        className={`chart${openHour ? ' has-open' : ''}${forecast ? ' forecast' : ''}`}
         role="group"
         aria-label={summary}
         style={{ gridTemplateColumns: columns.join(' ') }}

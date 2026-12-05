@@ -334,24 +334,21 @@ function DisplaySection() {
 
   return (
     <section className="section" aria-labelledby="visning-titel">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h2 id="visning-titel">Visning</h2>
-        {!canSave && (
-          <span className="row small muted" style={{ gap: '0.375rem' }}>
-            <span style={{ width: 18, height: 18, display: 'inline-flex' }}>
-              <LockIcon />
-            </span>
-            Kræver login
-          </span>
-        )}
-      </div>
+      <h2 id="visning-titel">Visning</h2>
       {!canSave && (
-        <p className="small muted">Log ind for at tilpasse og gemme, hvordan priserne vises.</p>
+        <p className="notice small row" style={{ gap: '0.5rem', flexWrap: 'nowrap' }}>
+          <span style={{ width: 18, height: 18, display: 'inline-flex', flex: 'none' }}>
+            <LockIcon />
+          </span>
+          <span>
+            Du kan godt prøve indstillingerne, men intet gemmes, før du{' '}
+            <a href="#konto">logger ind</a>. Lukker du appen, nulstilles de.
+          </span>
+        </p>
       )}
 
-      <Setting label="Sammenlign med" disabled={!canSave}>
+      <Setting label="Sammenlign med">
         <Segmented
-          disabled={!canSave}
           value={settings.comparePeriod}
           options={[
             [7, '7 dage'],
@@ -360,9 +357,8 @@ function DisplaySection() {
           onChange={(v) => set({ comparePeriod: v })}
         />
       </Setting>
-      <Setting label="Tema" disabled={!canSave}>
+      <Setting label="Tema">
         <Segmented
-          disabled={!canSave}
           value={settings.theme}
           options={[
             ['system', 'Som enheden'],
@@ -372,11 +368,11 @@ function DisplaySection() {
           onChange={(v) => set({ theme: v })}
         />
       </Setting>
-      <Setting label="Standard for påmindelser" disabled={!canSave}>
+      <Setting label="Standard for påmindelser">
         <select
           className="input"
           style={{ width: 'auto' }}
-          disabled={!canSave}
+
           value={settings.defaultNotifyBefore}
           onChange={(e) => set({ defaultNotifyBefore: Number(e.target.value) })}
           aria-label="Standard for påmindelser"
@@ -393,17 +389,9 @@ function DisplaySection() {
   );
 }
 
-function Setting({
-  label,
-  disabled,
-  children,
-}: {
-  label: string;
-  disabled: boolean;
-  children: ReactNode;
-}) {
+function Setting({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="setting-row" aria-disabled={disabled}>
+    <div className="setting-row">
       <span>{label}</span>
       {children}
     </div>
@@ -414,12 +402,10 @@ function Segmented<T extends string | number>({
   value,
   options,
   onChange,
-  disabled,
 }: {
   value: T;
   options: [T, string][];
   onChange: (v: T) => void;
-  disabled: boolean;
 }) {
   return (
     <div className="segmented" role="group">
@@ -427,7 +413,6 @@ function Segmented<T extends string | number>({
         <button
           key={String(v)}
           type="button"
-          disabled={disabled}
           aria-pressed={value === v}
           onClick={() => onChange(v)}
         >

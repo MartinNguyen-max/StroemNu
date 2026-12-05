@@ -6,7 +6,7 @@ Appen er live på https://stroemnu.martintn09.workers.dev (Cloudflare). Hvad der
 
 ## Nu – i denne rækkefølge
 
-1. **Mere feedback fra brugeren.** 5. dec. er første runde lavet: timetal og pris på alle søjler i grafen, kvarterer ved tryk ([0011](beslutninger/0011-graf-med-tal-og-kvarterer.md); brugeren vil beholde den lodrette søjlegraf), sammenligning med samme time de sidste dage, "Tilbage til i dag", "Billigste time" og listen under grafen fjernet, e-mail-login ([0012](beslutninger/0012-login-med-email.md)). Brugeren har sagt, at der er mere – spørg hvad næste skridt er. Design: [12 – Design](12-design.md).
+1. **Mere feedback fra brugeren.** 5. dec. er første runde lavet: timetal og pris på alle søjler i grafen, kvarterer ved tryk ([0011](beslutninger/0011-graf-med-tal-og-kvarterer.md); brugeren vil beholde den lodrette søjlegraf), sammenligning med samme time de sidste dage, "Tilbage til i dag", "Billigste time" og listen under grafen fjernet, e-mail-login ([0012](beslutninger/0012-login-med-email.md)). Anden runde 5. dec.: "Vis de næste 7 dage" med prognose ([0013](beslutninger/0013-prognose-vises-nu.md)). Påmindelser og indstillinger kan nu ses og prøves uden login ([0008](beslutninger/0008-hvad-kraever-login.md)). Spørg brugeren, hvad næste skridt er. Design: [12 – Design](12-design.md).
 2. **Tjek appen online.**
    - Kommer priserne ind automatisk? (`/api/status` → `pricesUntil`)
    - Opret konto med passkey på telefonen.
@@ -29,7 +29,7 @@ Appen er live på https://stroemnu.martintn09.workers.dev (Cloudflare). Hvad der
 
 ## Senere
 
-- **Egen prognose** for de næste dage, målt mod Strømligning – [06](06-prognose.md).
+- **Bedre prognose** (trin 2 med vind og sol) og måling mod de rigtige priser og Strømligning – [06](06-prognose.md).
 - **Eloverblik:** hent elselskab og forbrug automatisk – [07](07-eloverblik.md).
 - Elselskabernes tillæg (kræver en kilde).
 - Kommerciel brug: tjek vilkår for Energi Data Service.

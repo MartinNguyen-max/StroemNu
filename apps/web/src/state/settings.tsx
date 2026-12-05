@@ -20,7 +20,7 @@ const SETTINGS_CACHE_KEY = 'stroemnu.settings';
 
 interface SettingsValue {
   settings: UserSettings;
-  /** Kan indstillingerne gemmes? (kræver login) */
+  /** Gemmes indstillingerne? (kræver login). Uden login gælder ændringer kun, til siden lukkes. */
   canSave: boolean;
   saveSettings: (patch: Partial<UserSettings>) => Promise<void>;
   location: UserLocation | null;
@@ -74,9 +74,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const saveSettings = useCallback(
     async (patch: Partial<UserSettings>) => {
-      if (!user) throw new Error('login_required');
       const next = parseSettings({ ...settings, ...patch });
       setSettings(next);
+      // Uden login: ændringen gælder kun her og nu – intet gemmes.
+      if (!user) return;
       writeLocal(SETTINGS_CACHE_KEY, next);
       await api('/settings', { method: 'PUT', json: next });
     },

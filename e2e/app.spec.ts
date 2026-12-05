@@ -24,14 +24,32 @@ test('ny bruger vælger postnummer og ser prisen lige nu', async ({ page }) => {
   await page.locator('.chart .bar').nth(12).click();
   await expect(page.locator('.chart .bar.quarter')).toHaveCount(4);
   await expect(page.locator('.chart .bar.quarter').nth(1)).toContainText('12:15');
+  await page.getByRole('button', { name: 'Vis de næste 7 dage' }).click();
+  await expect(page.getByText('Det er kun en prognose')).toBeVisible();
+  await expect(page.locator('.forecast-day')).toHaveCount(7);
+  await expect(page.locator('.chart.forecast').first()).toBeVisible();
 });
 
-test('påmindelser og indstillinger er låst uden login', async ({ page }) => {
+test('uden login kan man se påmindelser og prøve indstillinger, men intet gemmes', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByLabel('Dit postnummer').fill('8000');
+  await page.getByRole('button', { name: 'Find netselskab' }).click();
+  await page.getByRole('radio').first().click();
+
   await page.goto('/paamindelser');
-  await expect(page.getByText('Log ind for at oprette påmindelser')).toBeVisible();
+  await expect(page.getByText('Prøv det herunder')).toBeVisible();
+  await page.getByRole('button', { name: 'Vaskemaskine', exact: true }).click();
+  await expect(page.getByText('Log ind for at gemme påmindelsen')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gem påmindelse' })).toHaveCount(0);
+
   await page.goto('/indstillinger');
-  await expect(page.getByText('Kræver login')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Mørkt' })).toBeDisabled();
+  await expect(page.getByText('intet gemmes, før du')).toBeVisible();
+  await page.getByRole('button', { name: 'Mørkt' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
 });
 
 test('opret konto med passkey og gem en påmindelse', async ({ page, context }) => {
