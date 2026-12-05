@@ -5,6 +5,16 @@ import { useSettings } from '../state/settings';
 import { LocationSetup } from '../components/LocationSetup';
 import { LockIcon } from '../components/icons';
 import { Link, useRouter } from '../lib/router';
+import { ApiError } from '../lib/api';
+
+const PASSWORD_ERRORS: Record<string, string> = {
+  invalid_email: 'Skriv en gyldig e-mail.',
+  invalid_password: 'Adgangskoden skal være mindst 8 tegn.',
+  email_taken: 'Der findes allerede en konto med den e-mail. Log ind i stedet.',
+  already_has_password: 'Din konto har allerede e-mail-login.',
+  wrong_credentials: 'Forkert e-mail eller adgangskode.',
+  locked: 'For mange forsøg. Prøv igen om 15 minutter.',
+};
 
 const LOGIN_MESSAGES: Record<string, string> = {
   ok: 'Du er logget ind.',
@@ -51,6 +61,8 @@ function AccountSection({ onMessage }: { onMessage: (m: string | null) => void }
     registerPasskey,
     loginWithPasskey,
     loginWithGoogle,
+    registerPassword,
+    loginWithPassword,
     logout,
     deleteAccount,
   } = useAuth();
@@ -64,8 +76,12 @@ function AccountSection({ onMessage }: { onMessage: (m: string | null) => void }
       onMessage(ok);
     } catch (err) {
       const name = err instanceof Error ? err.name : '';
+      const code = err instanceof ApiError ? err.code : '';
       onMessage(
-        name === 'NotAllowedError' ? 'Handlingen blev afbrudt.' : 'Det lykkedes ikke. Prøv igen.',
+        PASSWORD_ERRORS[code] ??
+          (name === 'NotAllowedError'
+            ? 'Handlingen blev afbrudt.'
+            : 'Det lykkedes ikke. Prøv igen.'),
       );
     } finally {
       setBusy(false);
@@ -77,14 +93,17 @@ function AccountSection({ onMessage }: { onMessage: (m: string | null) => void }
       <h2 id="konto-titel">Konto</h2>
       {!user ? (
         <>
-          <p className="muted">
-            Log ind for at gemme dine indstillinger og få påmindelser. Vi gemmer intet navn og ingen
-            e-mail – kun et anonymt bruger-id.
-          </p>
+          <p className="muted">Log ind for at gemme dine indstillinger og få påmindelser.</p>
+          <PasswordForm
+            busy={busy}
+            onLogin={(e, p) => run(() => loginWithPassword(e, p), 'Du er logget ind.')}
+            onRegister={(e, p) => run(() => registerPassword(e, p), 'Din konto er oprettet.')}
+          />
+          <p className="divider small muted">eller</p>
           <div className="stack" style={{ gap: '0.5rem' }}>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn"
               disabled={busy}
               onClick={() => run(loginWithPasskey, 'Du er logget ind.')}
             >
@@ -111,20 +130,28 @@ function AccountSection({ onMessage }: { onMessage: (m: string | null) => void }
             )}
           </div>
           <p className="small muted">
-            En passkey er login med fingeraftryk, ansigt eller skærmlås på din telefon eller
-            computer. Ingen adgangskode.
+            En passkey er login med fingeraftryk, ansigt eller skærmlås – uden adgangskode og uden
+            e-mail. Vælger du e-mail, gemmer vi din e-mail og en hash af adgangskoden – aldrig selve
+            koden.
           </p>
         </>
       ) : (
         <>
           <p>
             Du er logget ind
-            {user.passkeys > 0 && user.google
-              ? ' med passkey og Google'
-              : user.google
-                ? ' med Google'
-                : ' med passkey'}
-            .
+            {user.email ? (
+              <>
+                {' '}
+                som <strong>{user.email}</strong>
+              </>
+            ) : null}
+            .{' '}
+            <span className="small muted">
+              Login:{' '}
+              {[user.email && 'e-mail', user.passkeys > 0 && 'passkey', user.google && 'Google']
+                .filter(Boolean)
+                .join(', ')}
+            </span>
           </p>
           <div className="row">
             <button
@@ -148,6 +175,20 @@ function AccountSection({ onMessage }: { onMessage: (m: string | null) => void }
               Log ud
             </button>
           </div>
+          {!user.email && (
+            <details>
+              <summary>Tilføj login med e-mail</summary>
+              <div style={{ marginTop: '0.75rem' }}>
+                <PasswordForm
+                  busy={busy}
+                  registerOnly
+                  onRegister={(e, p) =>
+                    run(() => registerPassword(e, p), 'E-mail-login er tilføjet.')
+                  }
+                />
+              </div>
+            </details>
+          )}
           <details>
             <summary>Slet konto</summary>
             <div className="stack" style={{ marginTop: '0.75rem' }}>
@@ -168,6 +209,76 @@ function AccountSection({ onMessage }: { onMessage: (m: string | null) => void }
         </>
       )}
     </section>
+  );
+}
+
+function PasswordForm({
+  busy,
+  registerOnly = false,
+  onLogin,
+  onRegister,
+}: {
+  busy: boolean;
+  registerOnly?: boolean;
+  onLogin?: (email: string, password: string) => Promise<void>;
+  onRegister: (email: string, password: string) => Promise<void>;
+}) {
+  const [mode, setMode] = useState<'login' | 'register'>(registerOnly ? 'register' : 'login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const register = mode === 'register';
+
+  return (
+    <form
+      className="stack"
+      style={{ gap: '0.625rem' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void (register ? onRegister : onLogin!)(email, password);
+      }}
+    >
+      <label className="field">
+        <span className="field-label">E-mail</span>
+        <input
+          className="input"
+          type="email"
+          autoComplete={register ? 'email' : 'username'}
+          required
+          maxLength={254}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      </label>
+      <label className="field">
+        <span className="field-label">Adgangskode</span>
+        <input
+          className="input"
+          type="password"
+          autoComplete={register ? 'new-password' : 'current-password'}
+          required
+          minLength={register ? 8 : undefined}
+          maxLength={200}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {register && <span className="hint">Mindst 8 tegn.</span>}
+      </label>
+      <button type="submit" className="btn btn-primary" disabled={busy}>
+        {register ? (registerOnly ? 'Tilføj e-mail-login' : 'Opret konto') : 'Log ind'}
+      </button>
+      {!registerOnly && (
+        <p className="small">
+          {register ? 'Har du allerede en konto?' : 'Ingen konto endnu?'}{' '}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => setMode(register ? 'login' : 'register')}
+          >
+            {register ? 'Log ind' : 'Opret konto med e-mail'}
+          </button>
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -238,28 +349,6 @@ function DisplaySection() {
         <p className="small muted">Log ind for at tilpasse og gemme, hvordan priserne vises.</p>
       )}
 
-      <Setting label="Graf" disabled={!canSave}>
-        <Segmented
-          disabled={!canSave}
-          value={settings.chartType}
-          options={[
-            ['bars', 'Søjler'],
-            ['line', 'Linje'],
-          ]}
-          onChange={(v) => set({ chartType: v })}
-        />
-      </Setting>
-      <Setting label="Vis priser pr." disabled={!canSave}>
-        <Segmented
-          disabled={!canSave}
-          value={settings.resolution}
-          options={[
-            ['hour', 'Time'],
-            ['quarter', 'Kvarter'],
-          ]}
-          onChange={(v) => set({ resolution: v })}
-        />
-      </Setting>
       <Setting label="Sammenlign med" disabled={!canSave}>
         <Segmented
           disabled={!canSave}

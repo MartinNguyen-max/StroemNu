@@ -17,9 +17,10 @@ Låste funktioner vises med en lås og teksten "Kræver login". Se [beslutning 0
 | Metode | Hvordan | Hvad vi gemmer |
 |---|---|---|
 | **Passkey** | Fingeraftryk/ansigt/skærmlås (WebAuthn, `@simplewebauthn`). "Opret konto med passkey" laver en ny anonym konto. "Log ind med passkey" bruger en gemt passkey uden brugernavn. | Passkeyens id, offentlige nøgle og tæller |
+| **E-mail og adgangskode** | Opret konto eller log ind på Indstillinger. Mindst 8 tegn. | E-mail og PBKDF2-SHA256-hash (100.000 iterationer, tilfældigt salt) – aldrig selve koden |
 | **Google** | OpenID Connect med PKCE, scope `openid` | Kun Googles bruger-id (`sub`) – ikke e-mail eller navn |
 
-En indlogget bruger kan tilføje flere passkeys og forbinde Google til samme konto.
+En indlogget bruger kan tilføje flere passkeys, tilføje e-mail-login og forbinde Google til samme konto.
 
 ## Sessioner
 
@@ -32,6 +33,7 @@ En indlogget bruger kan tilføje flere passkeys og forbinde Google til samme kon
 - Alle ændrende kald (`POST`, `PUT`, `DELETE`) kræver `Origin` = appens adresse og JSON-body (CSRF).
 - Google-svar: `state` tjekkes, og id-tokenets udsteder, modtager og udløb valideres.
 - Input valideres på serveren (påmindelser, indstillinger, push-abonnementer).
+- E-mail-login: efter 5 forkerte adgangskoder låses e-mailen i 15 minutter. Ukendt e-mail og forkert kode giver samme svar og samme svartid.
 
 ## Hvad gemmes om en bruger
 
@@ -39,13 +41,14 @@ En indlogget bruger kan tilføje flere passkeys og forbinde Google til samme kon
 |---|---|---|
 | Anonymt bruger-id, oprettelsestid | `users` | Konto |
 | Passkey-nøgler / Google-id | `passkeys`, `oauth_accounts` | Login |
+| E-mail og hash af adgangskode (kun ved e-mail-login) | `password_accounts` | Login |
 | Sessions-hash | `sessions` | Holde brugeren logget ind |
 | Indstillinger inkl. postnummer og netselskab | `settings` | Personlig visning |
 | Push-adresse og nøgler pr. enhed | `push_subscriptions` | Sende notifikationer |
 | Påmindelser (tekst, tidspunkt, varighed, område, netselskab) | `reminders` | Påmindelser |
 
-Ingen navne, e-mails, adresser, IP-adresser eller analysedata. **Slet konto** (Indstillinger) sletter alt ovenstående med det samme.
+Ingen navne, adresser, IP-adresser eller analysedata. E-mail kun hvis brugeren vælger e-mail-login. **Slet konto** (Indstillinger) sletter alt ovenstående med det samme.
 
 ## Begrænsning
 
-Passkeys er bundet til domænet (`RP_ID`). Skifter appen domæne, skal brugerne oprette en ny passkey. Mister en bruger alle sine passkeys og har ikke forbundet Google, kan kontoen ikke gendannes (der er ingen e-mail at sende til). Det er et bevidst valg for privatlivets skyld.
+Passkeys er bundet til domænet (`RP_ID`). Skifter appen domæne, skal brugerne oprette en ny passkey. Mister en bruger alle sine passkeys og har ikke forbundet Google, kan kontoen ikke gendannes. Der er heller ingen "glemt adgangskode" for e-mail-login endnu – det kræver en mailtjeneste.

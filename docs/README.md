@@ -4,6 +4,7 @@ StrømNu er en gratis, reklamefri og open source app, der viser elprisen i Danma
 
 | Dokument | Indhold |
 |---|---|
+| [00 – Hvad mangler](00-hvad-mangler.md) | **Start her:** hvad der mangler, og hvad vi skal nu |
 | [01 – Projekt og afgrænsning](01-projekt.md) | Formål, målgruppe, hvad der er med og ikke med |
 | [02 – Datakilder](02-datakilder.md) | API'er, datasæt, licenser og begrænsninger |
 | [03 – Prisberegning](03-prisberegning.md) | Hvordan totalprisen regnes ud, og hvordan den kontrolleres |

@@ -19,8 +19,9 @@ test('ny bruger vælger postnummer og ser prisen lige nu', async ({ page }) => {
   await page.getByRole('radio').first().click();
   await expect(page.locator('.now-price')).toContainText('kr./kWh');
   await expect(page.getByRole('heading', { name: 'I dag' })).toBeVisible();
-  await page.getByRole('button', { name: 'Kvarter' }).click();
-  await expect(page.locator('.hours li').first()).toContainText(':');
+  await expect(page.locator('.hourbar')).toHaveCount(24);
+  await page.locator('.hourbar-row').nth(12).click();
+  await expect(page.locator('.quarterbar').first()).toContainText('12:00');
 });
 
 test('påmindelser og indstillinger er låst uden login', async ({ page }) => {
@@ -28,7 +29,7 @@ test('påmindelser og indstillinger er låst uden login', async ({ page }) => {
   await expect(page.getByText('Log ind for at oprette påmindelser')).toBeVisible();
   await page.goto('/indstillinger');
   await expect(page.getByText('Kræver login')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Linje' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Mørkt' })).toBeDisabled();
 });
 
 test('opret konto med passkey og gem en påmindelse', async ({ page, context }) => {
@@ -53,7 +54,7 @@ test('opret konto med passkey og gem en påmindelse', async ({ page, context }) 
   await page.goto('/indstillinger');
   await page.getByRole('button', { name: 'Opret konto med passkey' }).click();
   await expect(page.getByText('Du er logget ind', { exact: false }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Linje' }).click();
+  await page.getByRole('button', { name: 'Mørkt' }).click();
 
   await page.goto('/paamindelser');
   await page.getByRole('button', { name: 'Vaskemaskine', exact: true }).click();
@@ -61,4 +62,23 @@ test('opret konto med passkey og gem en påmindelse', async ({ page, context }) 
   await page.getByRole('button', { name: 'Gem påmindelse' }).click();
   await expect(page.getByText('Påmindelsen er gemt')).toBeVisible();
   await expect(page.locator('.reminder')).toContainText('Vaskemaskine');
+});
+
+test('opret konto med e-mail, log ud og log ind igen', async ({ page }) => {
+  const email = `test-${Date.now()}@example.com`;
+  await page.goto('/indstillinger');
+  await page.getByRole('button', { name: 'Opret konto med e-mail' }).click();
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Adgangskode').fill('hemmelig-kode');
+  await page.getByRole('button', { name: 'Opret konto', exact: true }).click();
+  await expect(page.getByText(email)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Log ud' }).click();
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Adgangskode').fill('forkert-kode');
+  await page.getByRole('button', { name: 'Log ind', exact: true }).click();
+  await expect(page.getByText('Forkert e-mail eller adgangskode.')).toBeVisible();
+  await page.getByLabel('Adgangskode').fill('hemmelig-kode');
+  await page.getByRole('button', { name: 'Log ind', exact: true }).click();
+  await expect(page.getByText(email)).toBeVisible();
 });

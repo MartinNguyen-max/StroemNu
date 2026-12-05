@@ -243,6 +243,12 @@ select {
   color: var(--danger);
 }
 
+.btn-small {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.875rem;
+  font-size: var(--step--1);
+}
+
 .btn-quiet {
   border-color: transparent;
   background: transparent;
@@ -309,6 +315,29 @@ select {
 .field .hint {
   color: var(--muted);
   font-size: var(--step--1);
+}
+
+.link-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
 }
 
 .input {
@@ -414,17 +443,6 @@ select {
   background: currentColor;
 }
 
-.next-cheap {
-  margin-top: 0.75rem;
-  padding: 0.875rem 1rem;
-  border-radius: var(--radius-panel);
-  background: color-mix(in srgb, var(--cheap) 14%, transparent);
-}
-
-.next-cheap strong {
-  font-weight: 650;
-}
-
 /* ---------- Graf ---------- */
 
 .chart-head {
@@ -452,138 +470,147 @@ select {
   font-size: var(--step-1);
 }
 
-.chart {
-  position: relative;
-  height: 13rem;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  align-items: end;
-  gap: 2px;
-  touch-action: pan-y;
-}
-
-.chart.quarter {
-  gap: 0;
-}
-
-.bar {
-  position: relative;
-  border: 0;
-  padding: 0;
-  height: 100%;
-  background: transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: flex-end;
-}
-
-.bar span {
-  display: block;
-  width: 100%;
-  border-radius: 3px 3px 0 0;
-  background: var(--normal);
-  min-height: 2px;
-}
-
-.bar.cheap span {
-  background: var(--cheap);
-}
-.bar.expensive span {
-  background: var(--expensive);
-}
-.bar.past span {
-  opacity: 0.35;
-}
-.bar[aria-pressed='true'] span {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
-}
-
-.chart-line {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.now-marker {
-  position: absolute;
-  top: -0.25rem;
-  bottom: 0;
-  width: 2px;
-  background: var(--now);
-  pointer-events: none;
-}
-
-.now-marker::before {
-  content: '';
-  position: absolute;
-  top: -4px;
-  left: -4px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--now);
-}
-
-.axis {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  color: var(--muted);
-  font-size: var(--step--1);
-  margin-top: 0.375rem;
-}
-
-.selected {
-  min-height: 1.5rem;
-  font-size: var(--step--1);
-  color: var(--muted);
-}
-
-.selected strong {
-  color: var(--text);
-}
-
-/* ---------- Liste ---------- */
-
-.hours {
+/* Vandrette søjler: én række pr. time (tid · søjle · pris), kan foldes ud til kvarterer. */
+.hourbars {
   list-style: none;
-  margin: 0;
+  margin: 0.25rem 0 0;
   padding: 0;
 }
 
-.hours li {
-  display: grid;
-  grid-template-columns: 6.5rem 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
+.hourbar {
   border-bottom: 1px solid var(--line);
 }
 
-.hours li.current {
+.hourbar-row,
+.quarterbar {
+  display: grid;
+  grid-template-columns: 3.75rem 1fr 3.25rem 1rem;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+}
+
+.hourbar-row {
+  position: relative;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hourbar-row:disabled {
+  cursor: default;
+}
+
+.hourbar-time {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.hourbar-track {
+  display: block;
+  height: 1.25rem;
+}
+
+.hourbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 5px 5px 0;
+  background: var(--normal);
+}
+
+.cheap > .hourbar-row .hourbar-fill,
+.quarterbar.cheap .hourbar-fill {
+  background: var(--cheap);
+}
+.expensive > .hourbar-row .hourbar-fill,
+.quarterbar.expensive .hourbar-fill {
+  background: var(--expensive);
+}
+
+.hourbar-price {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   font-weight: 650;
 }
 
-.hours .price {
-  text-align: right;
+.hourbar-chevron {
+  display: flex;
+  color: var(--muted);
+  transition: transform 0.15s ease;
 }
 
-.hours .level {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.hourbar.open .hourbar-chevron {
+  transform: rotate(180deg);
+}
+
+.hourbar.past > .hourbar-row {
+  color: var(--muted);
+}
+.hourbar.past > .hourbar-row .hourbar-fill,
+.quarterbar.past .hourbar-fill {
+  opacity: 0.4;
+}
+
+/* Den aktuelle time: signal-gul markør i venstre side. */
+.hourbar.current > .hourbar-row::before,
+.quarterbar.current::before {
+  content: '';
+  position: absolute;
+  left: -0.625rem;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--now);
+}
+
+.hourbar.current > .hourbar-row .hourbar-time,
+.hourbar.current > .hourbar-row .hourbar-price {
+  font-weight: 750;
+}
+
+.hourbar-detail {
+  padding: 0 0 0.625rem;
+}
+
+.quarterbars {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.quarterbar {
+  position: relative;
+  min-height: 1.75rem;
   font-size: var(--step--1);
 }
 
+.quarterbar .hourbar-time {
+  padding-left: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.quarterbar .hourbar-track {
+  height: 0.875rem;
+}
+
+.quarterbar .hourbar-price {
+  font-weight: 600;
+}
+
 .breakdown {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
+  margin: 0.5rem 0 0;
+  padding-left: 0.75rem;
   font-size: var(--step--1);
   color: var(--muted);
 }

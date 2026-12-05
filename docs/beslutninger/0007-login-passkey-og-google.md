@@ -1,6 +1,6 @@
 # 0007 – Login med passkey og Google, uden e-mail
 
-**Status:** Besluttet 4. dec. 2026
+**Status:** Besluttet 4. dec. 2026. E-mail-login tilføjet med [0012](0012-login-med-email.md).
 
 ## Beslutning
 To loginmetoder: passkey (WebAuthn) og Google (OpenID Connect, kun scope `openid`). Vi gemmer ingen e-mail eller navn – kun et anonymt bruger-id. Se [11 – Login og privatliv](../11-login.md).

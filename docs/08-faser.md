@@ -16,8 +16,4 @@ Opdateret 4. december 2026.
 
 ## Næste skridt
 
-1. Styling.
-2. Test push-notifikationer på en rigtig Android-telefon og iPhone.
-3. Kør `npm run validate:prices` for Aal, Læsø og de 8 selskaber der ikke blev nået, og gentag et par dage.
-4. Opret Google OAuth-klient og slå Google-login til.
-5. Skærmbilleder i README.
+Se [00 – Hvad mangler](00-hvad-mangler.md).

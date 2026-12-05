@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { compareToHistory, levelsWithin } from './stats';
 import { DEFAULT_SETTINGS, parseSettings } from './settings';
+import { sameTimeOfDay } from './aggregate';
+import { dkLocalToUtc, HOUR_MS } from './time';
+import type { PricePoint } from './price';
 
 describe('sammenligning med historik', () => {
   it('kalder en lav pris billig', () => {
@@ -52,5 +55,19 @@ describe('placering', () => {
     );
     expect(parseLocation({ postalCode: '800', area: 'DK1' })).toBeNull();
     expect(parseLocation({ postalCode: '8000', area: 'SE3' })).toBeNull();
+  });
+});
+
+describe('samme klokkeslæt de sidste dage', () => {
+  it('tager kun samme time i de foregående døgn', () => {
+    const now = dkLocalToUtc('2026-12-05T18:00');
+    const points: PricePoint[] = [];
+    // 10 døgn bagud, alle timer; prisen = dag * 100 + time
+    for (let t = now - 10 * 24 * HOUR_MS; t <= now; t += HOUR_MS) {
+      const d = new Date(t + HOUR_MS); // dansk vintertid = UTC+1
+      points.push({ t, total: d.getUTCDate() * 100 + d.getUTCHours() } as PricePoint);
+    }
+    // 28. nov – 4. dec kl. 18, ikke i dag og ikke 27. nov
+    expect(sameTimeOfDay(points, now, 7)).toEqual([2818, 2918, 3018, 118, 218, 318, 418]);
   });
 });

@@ -1,6 +1,6 @@
 /**
- * Login med passkey (WebAuthn) og Google (OpenID Connect).
- * Vi gemmer ingen navne eller e-mails – kun et internt bruger-id. Se docs/11-login.md.
+ * Login med passkey (WebAuthn), e-mail og adgangskode, og Google (OpenID Connect).
+ * Vi gemmer ingen navne. E-mail gemmes kun for brugere der vælger e-mail-login. Se docs/11-login.md.
  */
 import { Hono, type Context } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
@@ -15,6 +15,13 @@ import {
 import type { AppEnv } from '../env';
 import { fromBase64Url, randomId, randomToken, sha256Base64Url, toBase64Url } from '../lib/crypto';
 import { endSession, startSession } from '../lib/session';
+import {
+  hashPassword,
+  normalizeEmail,
+  PBKDF2_ITERATIONS,
+  validPassword,
+  verifyPassword,
+} from '../lib/password';
 
 export const authRoutes = new Hono<AppEnv>();
 
@@ -62,9 +69,9 @@ async function createUser(c: Context<AppEnv>, id: string = randomId()): Promise<
 
 authRoutes.get('/auth/me', async (c) => {
   const userId = c.get('userId');
-  const providers = { passkey: true, google: googleConfigured(c) };
+  const providers = { passkey: true, password: true, google: googleConfigured(c) };
   if (!userId) return c.json({ user: null, providers });
-  const [user, passkeys, google] = await Promise.all([
+  const [user, passkeys, google, password] = await Promise.all([
     c.env.DB.prepare('SELECT created_at FROM users WHERE id = ?')
       .bind(userId)
       .first<{ created_at: number }>(),
@@ -76,10 +83,18 @@ authRoutes.get('/auth/me', async (c) => {
     )
       .bind(userId)
       .first<{ n: number }>(),
+    c.env.DB.prepare('SELECT email FROM password_accounts WHERE user_id = ?')
+      .bind(userId)
+      .first<{ email: string }>(),
   ]);
   if (!user) return c.json({ user: null, providers });
   return c.json({
-    user: { createdAt: user.created_at, passkeys: passkeys?.n ?? 0, google: (google?.n ?? 0) > 0 },
+    user: {
+      createdAt: user.created_at,
+      passkeys: passkeys?.n ?? 0,
+      google: (google?.n ?? 0) > 0,
+      email: password?.email ?? null,
+    },
     providers,
   });
 });
@@ -225,6 +240,94 @@ authRoutes.post('/auth/passkey/login/verify', async (c) => {
   return c.json({ ok: true });
 });
 
+// ---------- E-mail og adgangskode ----------
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCK_MS = 15 * 60_000;
+
+/** Opret konto – eller tilføj e-mail-login til den konto man er logget ind på. */
+authRoutes.post('/auth/password/register', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { email?: unknown; password?: unknown };
+  const email = normalizeEmail(body.email);
+  if (!email) return c.json({ error: 'invalid_email' }, 400);
+  if (!validPassword(body.password)) return c.json({ error: 'invalid_password' }, 400);
+
+  const taken = await c.env.DB.prepare('SELECT 1 AS x FROM password_accounts WHERE email = ?')
+    .bind(email)
+    .first();
+  if (taken) return c.json({ error: 'email_taken' }, 409);
+
+  const existingUser = c.get('userId');
+  if (existingUser) {
+    const has = await c.env.DB.prepare('SELECT 1 AS x FROM password_accounts WHERE user_id = ?')
+      .bind(existingUser)
+      .first();
+    if (has) return c.json({ error: 'already_has_password' }, 409);
+  }
+
+  const stored = await hashPassword(body.password);
+  const userId = existingUser ?? (await createUser(c));
+  await c.env.DB.prepare(
+    'INSERT INTO password_accounts (email, user_id, password_hash, salt, iterations, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+  )
+    .bind(email, userId, stored.hash, stored.salt, stored.iterations, Date.now())
+    .run();
+  if (!existingUser) await startSession(c, userId);
+  return c.json({ ok: true });
+});
+
+authRoutes.post('/auth/password/login', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { email?: unknown; password?: unknown };
+  const email = normalizeEmail(body.email);
+  if (!email || typeof body.password !== 'string' || body.password.length > 200)
+    return c.json({ error: 'wrong_credentials' }, 400);
+
+  const account = await c.env.DB.prepare(
+    'SELECT user_id, password_hash, salt, iterations, failed_attempts, locked_until FROM password_accounts WHERE email = ?',
+  )
+    .bind(email)
+    .first<{
+      user_id: string;
+      password_hash: string;
+      salt: string;
+      iterations: number;
+      failed_attempts: number;
+      locked_until: number | null;
+    }>();
+
+  if (!account) {
+    // Brug samme tid som ved et rigtigt tjek, så svartiden ikke afslører om e-mailen findes.
+    await hashPassword(body.password, undefined, PBKDF2_ITERATIONS);
+    return c.json({ error: 'wrong_credentials' }, 400);
+  }
+  if (account.locked_until && account.locked_until > Date.now())
+    return c.json({ error: 'locked' }, 429);
+
+  const ok = await verifyPassword(body.password, {
+    hash: account.password_hash,
+    salt: account.salt,
+    iterations: account.iterations,
+  });
+  if (!ok) {
+    const failed = account.failed_attempts + 1;
+    const lock = failed >= MAX_FAILED_ATTEMPTS;
+    await c.env.DB.prepare(
+      'UPDATE password_accounts SET failed_attempts = ?, locked_until = ? WHERE email = ?',
+    )
+      .bind(lock ? 0 : failed, lock ? Date.now() + LOCK_MS : null, email)
+      .run();
+    return c.json({ error: lock ? 'locked' : 'wrong_credentials' }, lock ? 429 : 400);
+  }
+
+  await c.env.DB.prepare(
+    'UPDATE password_accounts SET failed_attempts = 0, locked_until = NULL WHERE email = ?',
+  )
+    .bind(email)
+    .run();
+  await startSession(c, account.user_id);
+  return c.json({ ok: true });
+});
+
 // ---------- Google (OpenID Connect, authorization code + PKCE) ----------
 
 authRoutes.get('/auth/google/start', async (c) => {
@@ -341,6 +444,7 @@ authRoutes.delete('/account', async (c) => {
     c.env.DB.prepare('DELETE FROM settings WHERE user_id = ?').bind(userId),
     c.env.DB.prepare('DELETE FROM passkeys WHERE user_id = ?').bind(userId),
     c.env.DB.prepare('DELETE FROM oauth_accounts WHERE user_id = ?').bind(userId),
+    c.env.DB.prepare('DELETE FROM password_accounts WHERE user_id = ?').bind(userId),
     c.env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
     c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(userId),
   ]);

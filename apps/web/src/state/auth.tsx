@@ -9,10 +9,13 @@ export interface User {
   createdAt: number;
   passkeys: number;
   google: boolean;
+  /** E-mail hvis brugeren har e-mail-login. */
+  email: string | null;
 }
 
 interface Providers {
   passkey: boolean;
+  password: boolean;
   google: boolean;
 }
 
@@ -24,6 +27,9 @@ interface AuthValue {
   registerPasskey: () => Promise<void>;
   loginWithPasskey: () => Promise<void>;
   loginWithGoogle: () => void;
+  /** Opretter konto med e-mail – eller tilføjer e-mail-login hvis man er logget ind. */
+  registerPassword: (email: string, password: string) => Promise<void>;
+  loginWithPassword: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -33,7 +39,11 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [providers, setProviders] = useState<Providers>({ passkey: true, google: false });
+  const [providers, setProviders] = useState<Providers>({
+    passkey: true,
+    password: true,
+    google: false,
+  });
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -79,6 +89,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = '/api/auth/google/start';
   }, []);
 
+  const registerPassword = useCallback(
+    async (email: string, password: string) => {
+      await api('/auth/password/register', { method: 'POST', json: { email, password } });
+      await refresh();
+    },
+    [refresh],
+  );
+
+  const loginWithPassword = useCallback(
+    async (email: string, password: string) => {
+      await api('/auth/password/login', { method: 'POST', json: { email, password } });
+      await refresh();
+    },
+    [refresh],
+  );
+
   const logout = useCallback(async () => {
     await api('/auth/logout', { method: 'POST', json: {} });
     setUser(null);
@@ -98,6 +124,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         registerPasskey,
         loginWithPasskey,
         loginWithGoogle,
+        registerPassword,
+        loginWithPassword,
         logout,
         deleteAccount,
         refresh,

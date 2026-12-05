@@ -1,4 +1,4 @@
-import { HOUR_MS } from './time';
+import { addDays, dkDateKey, dkHour, HOUR_MS } from './time';
 import type { PricePoint } from './price';
 
 const NUMERIC_KEYS = [
@@ -33,4 +33,23 @@ export function toHourly(points: readonly PricePoint[]): PricePoint[] {
         avg[key] = group.reduce((s, p) => s + p[key], 0) / group.length;
       return avg;
     });
+}
+
+/**
+ * Priser på samme klokkeslæt (dansk tid) som `t` i de `days` foregående døgn.
+ * Bruges til at sammenligne prisen nu med samme time de sidste dage – ikke med hele døgnet,
+ * da nat og dag har vidt forskellige priser.
+ */
+export function sameTimeOfDay(points: readonly PricePoint[], t: number, days: number): number[] {
+  const hour = dkHour(t);
+  const minute = t % HOUR_MS; // dansk tid er hele timer fra UTC
+  const wanted = new Set<string>();
+  const today = dkDateKey(t);
+  for (let d = 1; d <= days; d++) wanted.add(addDays(today, -d));
+  const out: number[] = [];
+  for (const p of points) {
+    if (p.t >= t || p.t % HOUR_MS !== minute || dkHour(p.t) !== hour) continue;
+    if (wanted.has(dkDateKey(p.t))) out.push(p.total);
+  }
+  return out;
 }

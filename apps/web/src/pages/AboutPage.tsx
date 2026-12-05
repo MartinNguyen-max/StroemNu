@@ -42,7 +42,8 @@ export function AboutPage() {
         </p>
         <p>
           Med login gemmer vi et anonymt bruger-id, dine indstillinger, dine påmindelser og den
-          adresse din browser bruger til notifikationer. Vi gemmer ikke navn, e-mail eller adresse.
+          adresse din browser bruger til notifikationer. Vi gemmer ikke navn eller adresse. Logger
+          du ind med e-mail, gemmer vi din e-mail og en hash af adgangskoden – aldrig selve koden.
           Logger du ind med Google, gemmer vi kun Googles interne id for dig. Du kan slette din
           konto og alle data under Indstillinger.
         </p>

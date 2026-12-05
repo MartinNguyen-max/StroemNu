@@ -1,92 +1,133 @@
-import type { PriceLevel, PricePoint } from '@stroemnu/core';
-import type { ChartType } from '@stroemnu/core';
-import { formatInterval, formatKr } from '../lib/format';
+import { useMemo, useState } from 'react';
+import { HOUR_MS, levelsWithin, QUARTER_MS, type PricePoint } from '@stroemnu/core';
+import { formatDkTime, formatInterval, formatKr } from '../lib/format';
 
 interface Props {
-  points: PricePoint[];
-  levels: PriceLevel[];
-  stepMs: number;
+  /** Døgnets timepriser (gennemsnit af kvartererne). */
+  hours: PricePoint[];
+  /** Døgnets kvarterpriser. */
+  quarters: PricePoint[];
   now: number;
-  chartType: ChartType;
-  selected: number | null;
-  onSelect: (index: number | null) => void;
+  showBreakdown: boolean;
+  hidePast: boolean;
 }
 
 /**
- * Døgnets priser som søjler eller linje. Søjlerne er knapper, så man kan trykke
- * (eller tabbe) sig frem til en pris. "Nu" markeres med en gul linje.
+ * Døgnets priser som vandrette søjler: én række pr. time med timetal og pris.
+ * Tryk på en time for at folde den ud og se de fire kvarterpriser.
  */
-export function PriceChart({ points, levels, stepMs, now, chartType, selected, onSelect }: Props) {
-  if (points.length === 0) return null;
-  const totals = points.map((p) => p.total);
-  const max = Math.max(...totals, 0.01);
-  const min = Math.min(...totals, 0);
-  const span = max - min || 1;
-  const height = (v: number) => ((v - min) / span) * 100;
+export function PriceChart({ hours, quarters, now, showBreakdown, hidePast }: Props) {
+  const [open, setOpen] = useState<number | null>(null);
+  const hourLevels = useMemo(() => levelsWithin(hours.map((p) => p.total)), [hours]);
+  const quarterLevels = useMemo(
+    () => new Map(levelsWithin(quarters.map((p) => p.total)).map((l, i) => [quarters[i]!.t, l])),
+    [quarters],
+  );
 
-  const start = points[0]!.t;
-  const end = points.at(-1)!.t + stepMs;
-  const nowPct = now >= start && now < end ? ((now - start) / (end - start)) * 100 : null;
-  const cheapest = totals.indexOf(Math.min(...totals));
-  const dearest = totals.indexOf(Math.max(...totals));
+  if (hours.length === 0) return null;
 
+  // Samme skala for timer og kvarterer, med 0 som udgangspunkt (negative priser går under 0).
+  const all = [...hours, ...quarters].map((p) => p.total);
+  const lo = Math.min(0, ...all);
+  const hi = Math.max(...all, 0.01);
+  const width = (v: number) => Math.max(1.5, ((v - lo) / (hi - lo || 1)) * 100);
+
+  const totals = hours.map((p) => p.total);
+  const cheapest = hours[totals.indexOf(Math.min(...totals))]!;
+  const dearest = hours[totals.indexOf(Math.max(...totals))]!;
   const summary =
-    `Priser fra ${formatKr(Math.min(...totals))} til ${formatKr(Math.max(...totals))} kr. pr. kWh. ` +
-    `Billigst ${formatInterval(points[cheapest]!.t, points[cheapest]!.t + stepMs)}, ` +
-    `dyrest ${formatInterval(points[dearest]!.t, points[dearest]!.t + stepMs)}.`;
+    `Timepriser fra ${formatKr(cheapest.total)} til ${formatKr(dearest.total)} kr. pr. kWh. ` +
+    `Billigst kl. ${formatInterval(cheapest.t, cheapest.t + HOUR_MS)}, ` +
+    `dyrest kl. ${formatInterval(dearest.t, dearest.t + HOUR_MS)}.`;
 
   return (
-    <div>
-      <div
-        className={`chart${stepMs < 3_600_000 ? ' quarter' : ''}`}
-        role="group"
-        aria-label={summary}
-      >
-        {points.map((p, i) => (
-          <button
-            key={p.t}
-            type="button"
-            className={`bar ${levels[i]}${p.t + stepMs <= now ? ' past' : ''}`}
-            aria-pressed={selected === i}
-            aria-label={`${formatInterval(p.t, p.t + stepMs)}: ${formatKr(p.total)} kr.`}
-            onClick={() => onSelect(selected === i ? null : i)}
+    <ol className="hourbars" aria-label={summary}>
+      {hours.map((h, i) => {
+        const end = h.t + HOUR_MS;
+        const past = end <= now;
+        if (hidePast && past) return null;
+        const current = h.t <= now && now < end;
+        const qs = quarters.filter((q) => q.t >= h.t && q.t < end);
+        const expandable = qs.length > 1 || showBreakdown;
+        const isOpen = open === h.t;
+        const id = `time-${h.t}`;
+        return (
+          <li
+            key={h.t}
+            className={`hourbar ${hourLevels[i]}${past ? ' past' : ''}${current ? ' current' : ''}${isOpen ? ' open' : ''}`}
+            aria-current={current ? 'time' : undefined}
           >
-            <span
-              style={{
-                height: `${Math.max(1, height(p.total))}%`,
-                opacity: chartType === 'line' ? 0.15 : undefined,
-              }}
-            />
-          </button>
-        ))}
-        {chartType === 'line' && (
-          <svg
-            className="chart-line"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <polyline
-              fill="none"
-              stroke="var(--text)"
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
-              points={points
-                .map((p, i) => `${((i + 0.5) / points.length) * 100},${100 - height(p.total)}`)
-                .join(' ')}
-            />
-          </svg>
-        )}
-        {nowPct !== null && (
-          <div className="now-marker" style={{ left: `${nowPct}%` }} aria-hidden="true" />
-        )}
-      </div>
-      <div className="axis" aria-hidden="true">
-        <span>00</span>
-        <span>06</span>
-        <span>12</span>
-        <span>18</span>
-      </div>
-    </div>
+            <button
+              type="button"
+              className="hourbar-row"
+              disabled={!expandable}
+              aria-expanded={expandable ? isOpen : undefined}
+              aria-controls={expandable ? id : undefined}
+              aria-label={`Kl. ${formatInterval(h.t, end)}: ${formatKr(h.total)} kr. pr. kWh${current ? ', lige nu' : ''}`}
+              onClick={() => setOpen(isOpen ? null : h.t)}
+            >
+              <span className="hourbar-time">{formatInterval(h.t, end)}</span>
+              <span className="hourbar-track">
+                <span className="hourbar-fill" style={{ width: `${width(h.total)}%` }} />
+              </span>
+              <span className="hourbar-price">{formatKr(h.total)}</span>
+              <span className="hourbar-chevron" aria-hidden="true">
+                {expandable && (
+                  <svg viewBox="0 0 16 16" width="14" height="14">
+                    <path
+                      d="M4 6l4 4 4-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </span>
+            </button>
+            {isOpen && (
+              <div id={id} className="hourbar-detail">
+                {qs.length > 1 && (
+                  <ul className="quarterbars">
+                    {qs.map((q) => {
+                      const qCurrent = q.t <= now && now < q.t + QUARTER_MS;
+                      return (
+                        <li
+                          key={q.t}
+                          className={`quarterbar ${quarterLevels.get(q.t) ?? 'normal'}${q.t + QUARTER_MS <= now ? ' past' : ''}${qCurrent ? ' current' : ''}`}
+                        >
+                          <span className="hourbar-time">{formatDkTime(q.t)}</span>
+                          <span className="hourbar-track">
+                            <span
+                              className="hourbar-fill"
+                              style={{ width: `${width(q.total)}%` }}
+                            />
+                          </span>
+                          <span className="hourbar-price">{formatKr(q.total)}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                {showBreakdown && <Breakdown p={h} />}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Breakdown({ p }: { p: PricePoint }) {
+  return (
+    <p className="breakdown">
+      <span>Elpris {formatKr(p.spot)}</span>
+      <span>Nettarif {formatKr(p.gridTariff)}</span>
+      <span>Energinet {formatKr(p.systemTariff + p.transmissionTariff)}</span>
+      <span>Elafgift {formatKr(p.electricityTax)}</span>
+      <span>Moms {formatKr(p.vat)}</span>
+    </p>
   );
 }
